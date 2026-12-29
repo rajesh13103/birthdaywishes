@@ -74,6 +74,23 @@
       box-sizing: border-box; width: min(760px, 92vw); padding: 14px 24px;
       z-index: 2; border: 1px solid #ffc77788; border-radius: 16px;
       background: #14060fcc; transition: opacity 1.5s 4.8s; }
+  /* phones */
+  #wish p { min-height: 4.5em; }
+  @media (max-width: 600px) {
+    #wish { padding: 10px 14px; }
+    #wish h1 { font-size: 28px; }
+    #wish p { font-size: 15px; }
+  }
+  @media (max-height: 500px) {
+    #letter { width: 60vh; margin-bottom: 8px; }
+    #float { margin-top: 2vh; }
+    #lock h2 { margin: 6px; }
+    #wish h1 { font-size: 24px; }
+    #wish p { font-size: 13px; }
+  }
+  #wish { background: none; border: 0; }
+  #keyrow { display: flex; gap: 8px; margin-bottom: 8px; max-width: 92vw; }
+  #keyrow input { min-width: 0; }
 </style>
 <script type="importmap">
 {"imports": {
@@ -86,7 +103,7 @@
 <form id="lock">
   <div id="float"><div id="letter"><div id="card"><h3></h3><div>Something special is waiting for you ✨</div></div><div id="front"></div><div id="flap"></div><div id="seal">♥</div></div></div>
   <h2></h2>
-  <input id="key" type="password" placeholder="Secret key" autocomplete="off" autofocus>
+  <div id="keyrow"><input id="key" type="password" placeholder="Secret key" autocomplete="off" autofocus><button id="eye" type="button" aria-label="Show secret key" aria-pressed="false">👁</button></div>
   <button>Open</button>
   <div id="error" role="alert"></div>
 </form>
@@ -102,7 +119,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // ---- change these three things ----
-const SECRET_KEY = 'Question Paper';
+const SECRET_KEY = 'indirectly asking question paper';
 const NAME = 'Akka';
 const MESSAGE = 'You came into my life as my teacher and stayed as my Akka. Thank you for guiding me, believing in me and caring like family. May your year be as beautiful as your heart.';
 // -----------------------------------
@@ -111,6 +128,8 @@ const { sin, cos, abs, sqrt, exp, PI, max, min, random } = Math;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#0d0610');
 scene.fog = new THREE.FogExp2('#0d0610', .025);
+const bouquet = new THREE.Group();
+scene.add(bouquet);
 const camera = new THREE.PerspectiveCamera(35, 1, .1, 100);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(min(devicePixelRatio, 2));
@@ -148,7 +167,7 @@ function solid(list, options) {
     { vertexColors: true, side: THREE.DoubleSide, roughness: .55, ...options }));
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.frustumCulled = false;
-  scene.add(mesh);
+  bouquet.add(mesh);
   return mesh;
 }
 const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
@@ -157,7 +176,7 @@ const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
 const petals = [];
 for (let k = 0; k < 10; k++) {
   const a = 2.4*k - 1.2, e = .74*sqrt(k/10), size = 1.12 - .035*k;
-  const [deep, pale] = k % 2 ? ['#b80f5a', '#ff86b8'] : ['#6e0010', '#e3172f'];
+  const [deep, pale] = k % 2 ? ['#e8590c', '#ffd8a8'] : ['#b3261e', '#ff7a59'];
   for (let j = 0; j < 24; j++) {
     const f = j/24;
     petals.push(surface(18, 16, (s, v, bloom) => {
@@ -169,8 +188,8 @@ for (let k = 0; k < 10; k++) {
     }, s => mix(deep, pale, s**2.2)));
   }
 }
-const roses = solid(petals, { sheen: 1, sheenColor: new THREE.Color('#ff6f91'),
-  sheenRoughness: .4, emissive: '#1c0005' });
+const roses = solid(petals, { sheen: 1, sheenColor: new THREE.Color('#ffb38a'),
+  sheenRoughness: .4, emissive: '#1f0800' });
 
 // leaves
 const leaves = [];
@@ -216,7 +235,7 @@ function beads(count, radius, color, place) {
     const [x, y, z] = place(i);
     mesh.setMatrixAt(i, m.makeTranslation(x, z, -y));
   }
-  scene.add(mesh);
+  bouquet.add(mesh);
   return mesh;
 }
 beads(260, .022, '#fff3e0', k => turn([.13*sin(4*k), .13*cos(7*k), 2.33 + .13*sin(9*k)],
@@ -228,7 +247,7 @@ const lamps = beads(160, .018, new THREE.Color('#ffb04a').multiplyScalar(5), i =
 
 // drifting petals and stars
 const falling = new THREE.InstancedMesh(new THREE.CircleGeometry(.055, 10).scale(1, .65, 1),
-  new THREE.MeshStandardMaterial({ color: '#ff8fab', emissive: '#56101f',
+  new THREE.MeshStandardMaterial({ color: '#ffab7a', emissive: '#5a1f08',
     side: THREE.DoubleSide }), 140);
 const seeds = Array.from({ length: 140 }, () => [random()*9 - 4.5, random()*7, random()*7 - 4, random()*6]);
 falling.frustumCulled = false;
@@ -266,22 +285,24 @@ composer.addPass(new OutputPass());
 let far = 8;
 function resize() {
   const w = innerWidth, h = innerHeight;
+  const box = document.getElementById('wish');
+  const top = min(box.offsetHeight + 16, h*.45); // room kept for the message
   camera.aspect = w/h;
-  camera.updateProjectionMatrix();
-  far = max(8, 6/camera.aspect);
+  camera.setViewOffset(w, h, 0, -top/2, w, h);  // move the bouquet below it
+  far = max(6/camera.aspect, 6.7*h/(h - top));
   camera.position.set(0, .85 + far*.3, far*.95);
   renderer.setSize(w, h);
   composer.setPixelRatio(renderer.getPixelRatio());
   composer.setSize(w, h);
 }
 addEventListener('resize', resize);
-resize();
 
 // letter, key and wishes
 const lock = document.getElementById('lock');
 const wish = document.getElementById('wish');
 wish.querySelector('h1').textContent = `Happy birthday, ${NAME}!`;
 wish.querySelector('p').textContent = MESSAGE;
+resize(); // after the text is in, so its height is known
 let began = Infinity;
 lock.querySelector('#card h3').textContent = `To ${NAME}`;
 const title = lock.querySelector('h2'), line = 'A letter has arrived for you. Enter the key.';
@@ -305,7 +326,7 @@ function burst() {
     const el = document.createElement('span');
     el.textContent = i % 3 ? '❀' : '✦';
     el.style.cssText = `position:absolute;left:50%;top:55%;z-index:9;`
-      + `font-size:${12 + random()*22}px;color:${i % 3 ? '#ff8fb1' : '#ffd08a'}`;
+      + `font-size:${12 + random()*22}px;color:${i % 3 ? '#ff9e6d' : '#ffd08a'}`;
     lock.append(el);
     const a = random()*2*PI, d = 150 + random()*innerWidth*.45;
     el.animate([{ transform: 'scale(0)', opacity: 1 },
@@ -313,8 +334,18 @@ function burst() {
       { duration: 2200 + random()*1200, delay: 500, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'both' });
   }
 }
+const eye = document.getElementById('eye');
+eye.addEventListener('click', () => {
+  const field = document.getElementById('key');
+  const show = field.type === 'password';
+  field.type = show ? 'text' : 'password';
+  eye.textContent = show ? '🙈' : '👁';
+  eye.setAttribute('aria-label', show ? 'Hide secret key' : 'Show secret key');
+  eye.setAttribute('aria-pressed', show);
+});
 lock.addEventListener('submit', e => {
   e.preventDefault();
+  if (began !== Infinity) return;
   const input = document.getElementById('key');
   if (input.value.trim() === SECRET_KEY) {
     lock.classList.add('open');
@@ -322,6 +353,15 @@ lock.addEventListener('submit', e => {
     input.blur();
     setTimeout(() => lock.remove(), 5200);
     wish.classList.add('show');
+    const note = wish.querySelector('p');
+    note.textContent = '';
+    setTimeout(() => {
+      let n = 0;
+      const writer = setInterval(() => {
+        note.textContent = MESSAGE.slice(0, ++n);
+        if (n >= MESSAGE.length) clearInterval(writer);
+      }, 35);
+    }, 5500);
     began = performance.now() + 4000;
   } else {
     document.getElementById('error').textContent = 'That key is not right. Try again.';
@@ -338,6 +378,47 @@ addEventListener('keydown', e => {
   if (key === 'f') document.fullscreenElement
     ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 });
+
+// fireflies and fireworks
+const flies = beads(60, .012, new THREE.Color('#9fe8ff').multiplyScalar(3), () => [0, 0, 0]);
+flies.frustumCulled = false;
+const flyMatrix = new THREE.Matrix4();
+
+const fireworks = ['#ffd27a', '#c59bff', '#7fd8ff'].map(color => {
+  const dots = Array.from({ length: 120 }, () =>
+    new THREE.Vector3().randomDirection().multiplyScalar(.7 + random()*.5));
+  const points = new THREE.Points(new THREE.BufferGeometry().setFromPoints(dots),
+    new THREE.PointsMaterial({ color: new THREE.Color(color).multiplyScalar(3), size: .06,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  points.visible = false;
+  scene.add(points);
+  return points;
+});
+
+function magic(time, now) {
+  const bloom = min(max((now - began)/5000, 0), 1);
+  bouquet.rotation.z = .025*sin(time*.9);
+  bouquet.position.y = .04*sin(time*1.4);
+  roses.morphTargetInfluences[0] += .04*sin(time*1.8)*bloom;
+
+  flies.visible = now > began;
+  for (let i = 0; i < 60; i++) {
+    const a = time*(.15 + (i % 5)*.04) + i*2.4, r = 1.4 + .5*sin(i*3 + time*.5);
+    flyMatrix.makeTranslation(r*cos(a), 1.6 + 1.4*sin(i*1.7 + time*.4), r*sin(a));
+    flies.setMatrixAt(i, flyMatrix);
+  }
+  flies.instanceMatrix.needsUpdate = true;
+
+  fireworks.forEach((f, i) => {
+    const age = (now - began - 1500 - i*900)/2700;
+    f.visible = age > 0;
+    if (!f.visible) return;
+    const t = age % 1, n = Math.floor(age);
+    f.position.set((i - 1)*1.8 + .5*sin(n*7 + i), 3 + .5*sin(n*3 + i*2) - .6*t*t, -2);
+    f.scale.setScalar(.05 + 1.1*(1 - (1 - t)**3));
+    f.material.opacity = 1 - t;
+  });
+}
 
 const dummy = new THREE.Object3D();
 renderer.setAnimationLoop(now => {
@@ -358,6 +439,7 @@ renderer.setAnimationLoop(now => {
   falling.instanceMatrix.needsUpdate = true;
   falling.visible = now > began;
   lamps.material.color.set('#ffb04a').multiplyScalar(4 + 1.5*sin(time*3));
+  magic(time, now);
   controls.update();
   composer.render();
 });
