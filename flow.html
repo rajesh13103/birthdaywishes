@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A surprise for you</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0610; }
+  canvas { display: block; }
+  p { position: fixed; bottom: 12px; width: 100%; margin: 0; text-align: center;
+      color: #fff3e0; opacity: .5; font: 13px system-ui, sans-serif; }
+  #lock, #wish { position: fixed; left: 0; right: 0; text-align: center;
+      color: #fff3e0; font-family: Georgia, serif;
+      text-shadow: 0 0 18px #c22e68, 0 2px 6px #000; }
+  #lock { top: 0; bottom: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; background: #0d0610;
+      transition: opacity 1s 1.4s; }
+  #letter { position: relative; width: min(420px, 86vw); aspect-ratio: 8/5;
+      background: #e9c9b4; border-radius: 6px; perspective: 900px;
+      box-shadow: 0 0 45px #c22e6888; margin-bottom: 20px; }
+  #letter * { position: absolute; }
+  #front { inset: 0; background: #f6ddca;
+      clip-path: polygon(0 0, 50% 55%, 100% 0, 100% 100%, 0 100%); }
+  #flap { inset: 0 0 auto; height: 57%; background: #edcbb3; z-index: 2;
+      clip-path: polygon(0 0, 100% 0, 50% 100%); transform-origin: top;
+      transition: transform 1s; }
+  #seal { left: calc(50% - 28px); top: calc(56% - 34px); width: 56px;
+      height: 56px; line-height: 56px; border-radius: 50%; background: #c22e68;
+      font-size: 26px; z-index: 3; transition: opacity .3s; }
+  #lock.open #flap { transform: rotateX(180deg); }
+  #lock.open #seal { opacity: 0; }
+  #lock.open { opacity: 0; pointer-events: none; }
+  #lock input, #lock button { font: 18px Georgia, serif; padding: 10px 16px;
+      border-radius: 8px; border: 1px solid #ffc777; background: #1d0d1c;
+      color: #fff3e0; }
+  #lock button { cursor: pointer; }
+  #wish { top: 3vh; padding: 0 16px; opacity: 0; pointer-events: none;
+      transition: opacity 2s 4s; }
+  #wish.show { opacity: 1; }
+  #wish h1 { margin: 0; font-size: clamp(30px, 6vh, 64px); color: #ffd4d8; }
+  #wish p { position: static; opacity: 1; margin-top: 8px;
+      font: italic clamp(15px, 2.4vh, 24px) Georgia, serif; }
+  #lock { transition: opacity 1.2s 3.8s; perspective: 1200px; overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #4a1238, #0d0610 70%); }
+  #lock h2 { font: italic 400 clamp(18px, 3vh, 28px) Georgia, serif; min-height: 1.4em; }
+  #float { animation: float 5s ease-in-out infinite; margin-top: 6vh; }
+  @keyframes float { 50% { transform: translateY(-14px) rotateX(5deg) rotateY(-6deg); } }
+  #letter { width: min(520px, 86vw, 68vh); background: #b98274;
+      box-shadow: 0 35px 70px #000a, 0 0 70px #ff5c9966; transition: transform 1.2s .9s; }
+  #card { left: 6%; right: 6%; top: 8%; height: 84%; z-index: 1; display: flex;
+      flex-direction: column; justify-content: center; color: #7a1c45; text-shadow: none;
+      background: #fff8ee; border: 2px solid #d9a35f; outline: 6px solid #fff8ee;
+      transition: transform 1.4s 1.5s cubic-bezier(.2,.8,.2,1); }
+  #card * { position: static; margin: 4px; }
+  #front { z-index: 2; background: linear-gradient(160deg, #f9e3d2, #dfa995); }
+  #flap { z-index: 3; background: linear-gradient(#f3d2bd, #d99c89);
+      transition: transform 1s .4s, z-index 0s .9s; }
+  #seal { z-index: 4; border: 3px double #ffc777;
+      background: radial-gradient(circle at 35% 30%, #ff6f9f, #8e1040);
+      box-shadow: 0 4px 12px #0008; animation: pulse 1.6s infinite; }
+  @keyframes pulse { 50% { transform: scale(1.12); box-shadow: 0 0 28px #ff5c99; } }
+  #lock.open #flap { z-index: 0; }
+  #lock.open #seal { animation: none; transform: scale(2.5); transition: .5s; }
+  #lock.open #letter { transform: translateY(16vh); }
+  #lock.open #card { transform: translateY(-78%) scale(1.08); }
+  #lock.open h2, #lock.open input, #lock.open button { visibility: hidden; }
+  .spark { position: absolute; bottom: -40px; pointer-events: none; color: #ff9dbd;
+      animation: rise linear infinite; }
+  @keyframes rise { to { transform: translate(40px, -110vh) rotate(360deg); } }
+  #lock.shake #float { animation: shake .4s; }
+  @keyframes shake { 25% { transform: translateX(-14px); } 75% { transform: translateX(14px); } }
+  #wish { transition: opacity 2s 6s; }
+  #wish { top: 2vh; left: 50%; right: auto; transform: translateX(-50%);
+      box-sizing: border-box; width: min(760px, 92vw); padding: 14px 24px;
+      z-index: 2; border: 1px solid #ffc77788; border-radius: 16px;
+      background: #14060fcc; transition: opacity 1.5s 4.8s; }
+</style>
+<script type="importmap">
+{"imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<form id="lock">
+  <div id="float"><div id="letter"><div id="card"><h3></h3><div>Something special is waiting for you ✨</div></div><div id="front"></div><div id="flap"></div><div id="seal">♥</div></div></div>
+  <h2></h2>
+  <input id="key" type="password" placeholder="Secret key" autocomplete="off" autofocus>
+  <button>Open</button>
+  <div id="error" role="alert"></div>
+</form>
+<div id="wish"><h1></h1><p></p></div>
+<p>From Rajesh </p>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// ---- change these three things ----
+const SECRET_KEY = 'Question Paper';
+const NAME = 'Akka';
+const MESSAGE = 'You came into my life as my teacher and stayed as my Akka. Thank you for guiding me, believing in me and caring like family. May your year be as beautiful as your heart.';
+// -----------------------------------
+
+const { sin, cos, abs, sqrt, exp, PI, max, min, random } = Math;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#0d0610');
+scene.fog = new THREE.FogExp2('#0d0610', .025);
+const camera = new THREE.PerspectiveCamera(35, 1, .1, 100);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.LinearToneMapping;
+document.body.prepend(renderer.domElement);
+
+function turn([x, y, z], a, e = 0) {
+  [x, z] = [x*cos(e) + z*sin(e), z*cos(e) - x*sin(e)];
+  return [x*cos(a) - y*sin(a), x*sin(a) + y*cos(a), z];
+}
+// smooth surface from fn(u, v, bloom); shade(u, v) gives each point its colour
+function surface(n, m, fn, shade) {
+  const make = bloom => {
+    const g = new THREE.PlaneGeometry(1, 1, n, m);
+    const uv = g.attributes.uv, pos = g.attributes.position, col = [];
+    for (let i = 0; i < pos.count; i++) {
+      const u = uv.getX(i), v = uv.getY(i), [x, y, z] = fn(u, v, bloom);
+      pos.setXYZ(i, x, z, -y);
+      const c = shade(u, v);
+      col.push(c.r, c.g, c.b);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    return g;
+  };
+  const g = make(0), o = make(1);
+  g.morphAttributes.position = [o.attributes.position];
+  g.morphAttributes.normal = [o.attributes.normal];
+  return g;
+}
+function solid(list, options) {
+  const mesh = new THREE.Mesh(mergeGeometries(list), new THREE.MeshPhysicalMaterial(
+    { vertexColors: true, side: THREE.DoubleSide, roughness: .55, ...options }));
+  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+  return mesh;
+}
+const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
+
+// roses
+const petals = [];
+for (let k = 0; k < 10; k++) {
+  const a = 2.4*k - 1.2, e = .74*sqrt(k/10), size = 1.12 - .035*k;
+  const [deep, pale] = k % 2 ? ['#b80f5a', '#ff86b8'] : ['#6e0010', '#e3172f'];
+  for (let j = 0; j < 24; j++) {
+    const f = j/24;
+    petals.push(surface(18, 16, (s, v, bloom) => {
+      const q = 2*v - 1, t = 2.4*j + q*(1.05 - .25*f);
+      const R = (.04 + .36*f*bloom)*(.4 + .6*s**.6) + .17*f*bloom*s**5
+                + .02*f*s**4*cos(9*q + j);
+      const z = (.56 - .2*f)*s*(1 - .24*abs(q)**1.6) - .14*f - .1*f*bloom*s**7;
+      return turn([size*R*cos(t), size*R*sin(t), 1.85 + size*z], a, e);
+    }, s => mix(deep, pale, s**2.2)));
+  }
+}
+const roses = solid(petals, { sheen: 1, sheenColor: new THREE.Color('#ff6f91'),
+  sheenRoughness: .4, emissive: '#1c0005' });
+
+// leaves
+const leaves = [];
+for (let k = 0; k < 16; k++)
+  leaves.push(surface(24, 10, (s, v) => {
+    const q = 2*v - 1, w = .16*sin(PI*s**.8);
+    const p = turn([.55*s, q*w, 1.75 + .35*s - .1*abs(q)], k);
+    return turn(p, 2.4*k, .55 + .02*k);
+  }, (s, v) => mix('#123f2a', '#5fbf7f', abs(v - .5) < .06 ? 1 : .2 + .5*s)));
+solid(leaves, { clearcoat: .4 });
+
+// paper wrap
+solid([surface(192, 80, (u, v) => {
+  const h = 2*v - 1, c = 2*PI*u;
+  const r = (.09 + 1.12*max(h, 0) + .36*max(-h, 0))*(1 + .05*abs(h)*cos(16*c));
+  const z = h > 0 ? h*(1.22 - .5*exp(-4*(1 + sin(c)))) : 1.15*h;
+  return [r*cos(c), r*sin(c), z];
+}, (u, v) => mix('#1f0a24', '#6d2a63', v > .985 ? 1.4 : v))], { roughness: .7 });
+
+// satin bow, knot and ribbon tails
+const satin = () => new THREE.Color('#fff0e2');
+const ribbon = [surface(200, 6, (u, v) => {
+  const t = 2*PI*u, w = 2*v - 1;
+  return [.68*sin(t), .1*w - .3 - .1*sin(t)**2, .27*sin(2*t) + .09*w + .03];
+}, satin)];
+for (const side of [-1, 1])
+  ribbon.push(surface(80, 6, (u, v) => {
+    const w = 2*v - 1;
+    return [side*(.5*u + .1*sin(5*u)) + .08*w, -.33 - .12*sin(4*u) + .03*w, -1.05*u];
+  }, satin));
+ribbon.push(surface(24, 16, (u, v) => {
+  const a = 2*PI*u, b = PI*v;
+  return [.13*sin(b)*cos(a), .08*sin(b)*sin(a) - .32, .1*cos(b) + .03];
+}, satin));
+solid(ribbon, { roughness: .3, clearcoat: 1 });
+
+// tiny blossoms and fairy lights
+function beads(count, radius, color, place) {
+  const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(radius, 10, 8),
+    new THREE.MeshBasicMaterial({ color }), count);
+  const m = new THREE.Matrix4();
+  for (let i = 0; i < count; i++) {
+    const [x, y, z] = place(i);
+    mesh.setMatrixAt(i, m.makeTranslation(x, z, -y));
+  }
+  scene.add(mesh);
+  return mesh;
+}
+beads(260, .022, '#fff3e0', k => turn([.13*sin(4*k), .13*cos(7*k), 2.33 + .13*sin(9*k)],
+  2.4*Math.floor(k/10) + .7, .92*sqrt(Math.floor(k/10)/26)));
+const lamps = beads(160, .018, new THREE.Color('#ffb04a').multiplyScalar(5), i => {
+  const t = i/159, a = 5.2*PI*t, R = 1.3 + .42*sin(5*PI*t + .4);
+  return [R*cos(a), R*sin(a), -1.15 + 3.75*t];
+});
+
+// drifting petals and stars
+const falling = new THREE.InstancedMesh(new THREE.CircleGeometry(.055, 10).scale(1, .65, 1),
+  new THREE.MeshStandardMaterial({ color: '#ff8fab', emissive: '#56101f',
+    side: THREE.DoubleSide }), 140);
+const seeds = Array.from({ length: 140 }, () => [random()*9 - 4.5, random()*7, random()*7 - 4, random()*6]);
+falling.frustumCulled = false;
+scene.add(falling);
+const stars = new THREE.BufferGeometry().setFromPoints(Array.from({ length: 900 },
+  () => new THREE.Vector3(random()*30 - 15, random()*18 - 6, -4 - random()*10)));
+scene.add(new THREE.Points(stars, new THREE.PointsMaterial({ color: '#ffd9e6', size: .03 })));
+
+// lighting
+scene.add(new THREE.HemisphereLight('#ffe8f0', '#2a0a20', 1.0));
+const sun = new THREE.DirectionalLight('#fff0dd', 1.8);
+sun.position.set(3, 6, 4);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.bias = -.0005;
+sun.shadow.normalBias = .015;
+const rim = new THREE.DirectionalLight('#7f9bff', 1.8);
+rim.position.set(-4, 3, -4);
+const warm = new THREE.PointLight('#ffb070', 5, 8);
+warm.position.set(0, 2.8, 1.2);
+scene.add(sun, rim, warm);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.2, 0);
+controls.enableDamping = true;
+controls.enablePan = false;
+controls.autoRotateSpeed = 1;
+
+const target = new THREE.WebGLRenderTarget(1, 1, { samples: 4, type: THREE.HalfFloatType });
+const composer = new EffectComposer(renderer, target);
+composer.addPass(new RenderPass(scene, camera));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), .7, .55, .9));
+composer.addPass(new OutputPass());
+
+let far = 8;
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  camera.aspect = w/h;
+  camera.updateProjectionMatrix();
+  far = max(8, 6/camera.aspect);
+  camera.position.set(0, .85 + far*.3, far*.95);
+  renderer.setSize(w, h);
+  composer.setPixelRatio(renderer.getPixelRatio());
+  composer.setSize(w, h);
+}
+addEventListener('resize', resize);
+resize();
+
+// letter, key and wishes
+const lock = document.getElementById('lock');
+const wish = document.getElementById('wish');
+wish.querySelector('h1').textContent = `Happy birthday, ${NAME}!`;
+wish.querySelector('p').textContent = MESSAGE;
+let began = Infinity;
+lock.querySelector('#card h3').textContent = `To ${NAME}`;
+const title = lock.querySelector('h2'), line = 'A letter has arrived for you. Enter the key.';
+let typed = 0;
+const typing = setInterval(() => {
+  title.textContent = line.slice(0, ++typed);
+  if (typed >= line.length) clearInterval(typing);
+}, 60);
+function spark(parent) {
+  const el = document.createElement('span');
+  el.className = 'spark';
+  el.textContent = ['♥', '✦', '•', '❀'][Math.floor(random()*4)];
+  el.style.cssText = `left:${random()*100}%;font-size:${8 + random()*20}px;`
+    + `opacity:${.25 + random()*.6};animation-duration:${6 + random()*9}s;`
+    + `animation-delay:${-random()*12}s`;
+  parent.append(el);
+}
+for (let i = 0; i < 70; i++) spark(lock);
+function burst() {
+  for (let i = 0; i < 90; i++) {
+    const el = document.createElement('span');
+    el.textContent = i % 3 ? '❀' : '✦';
+    el.style.cssText = `position:absolute;left:50%;top:55%;z-index:9;`
+      + `font-size:${12 + random()*22}px;color:${i % 3 ? '#ff8fb1' : '#ffd08a'}`;
+    lock.append(el);
+    const a = random()*2*PI, d = 150 + random()*innerWidth*.45;
+    el.animate([{ transform: 'scale(0)', opacity: 1 },
+      { transform: `translate(${d*cos(a)}px, ${d*sin(a)}px) rotate(${random()*720}deg)`, opacity: 0 }],
+      { duration: 2200 + random()*1200, delay: 500, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'both' });
+  }
+}
+lock.addEventListener('submit', e => {
+  e.preventDefault();
+  const input = document.getElementById('key');
+  if (input.value.trim() === SECRET_KEY) {
+    lock.classList.add('open');
+    burst();
+    input.blur();
+    setTimeout(() => lock.remove(), 5200);
+    wish.classList.add('show');
+    began = performance.now() + 4000;
+  } else {
+    document.getElementById('error').textContent = 'That key is not right. Try again.';
+    input.select();
+    lock.classList.remove('shake');
+    void lock.offsetWidth;
+    lock.classList.add('shake');
+  }
+});
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const key = e.key.toLowerCase();
+  if (key === 'r' && began !== Infinity) began = performance.now();
+  if (key === 'f') document.fullscreenElement
+    ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+});
+
+const dummy = new THREE.Object3D();
+renderer.setAnimationLoop(now => {
+  const time = now/1000;
+  const ease = d => { const t = min(max((now - began)/d, 0), 1); return t*t*(3 - 2*t); };
+  roses.morphTargetInfluences[0] = ease(5000);
+  // camera glides in, then circles slowly
+  if (now - began < 6000) {
+    const d = far*(1.7 - .7*ease(6000));
+    camera.position.set(0, .85 + d*.3, d*.95);
+  } else controls.autoRotate = true;
+  seeds.forEach(([x, y, z, p], i) => {
+    dummy.position.set(x + .3*sin(time + p), 4.5 - (y + time*.35) % 7, z);
+    dummy.rotation.set(time + p, time*.7 + p, p);
+    dummy.updateMatrix();
+    falling.setMatrixAt(i, dummy.matrix);
+  });
+  falling.instanceMatrix.needsUpdate = true;
+  falling.visible = now > began;
+  lamps.material.color.set('#ffb04a').multiplyScalar(4 + 1.5*sin(time*3));
+  controls.update();
+  composer.render();
+});
+</script>
+</body>
+</html>
